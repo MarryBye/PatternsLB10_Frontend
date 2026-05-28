@@ -4,8 +4,11 @@ import UsersAPI from "@/api/Users";
 import { type User } from "@/models/User";
 import ListLayout from "@/components/ListLayout";
 import {Button} from "@/components/ui/button";
+import SearchInput from "@/components/SearchInput";
+import ThrottleButton from "@/components/ThrottleButton";
 
 const UsersListPage = () => {
+    const [allUsers, setAllUsers] = React.useState<User[]>([]);
     const [users, setUsers] = React.useState<User[]>([]);
     const [loading, setLoading] = React.useState<boolean>(false);
 
@@ -13,21 +16,42 @@ const UsersListPage = () => {
         const fetchUsers = async () => {
             setLoading(true);
             const response = await UsersAPI.getUsers();
+            setAllUsers(response.data);
             setUsers(response.data);
             setLoading(false);
         };
         fetchUsers();
     }, []);
 
+    function handleSearchChange(event: React.ChangeEvent<HTMLInputElement>) {
+        const { value } = event.target;
+        if (!value || value.trim() === "") {
+          setUsers(allUsers);
+          return;
+        }
+        setUsers(allUsers.filter(user => user.name.toLowerCase().includes(value.toLowerCase())));
+    };
+
+    function handleUpdate() {
+        setUsers(allUsers);
+        console.log("Hello!")
+    };
+
     return (
         <ListLayout
           title="Users"
           actions={
-            <Link to="/users/new">
-              <Button className="px-3 py-1">Create user</Button>
-            </Link>
+            <div>
+              <Link to="/users/new">
+                <Button className="px-3 py-1">Create user</Button>
+              </Link>
+              <ThrottleButton onClick={handleUpdate} wait={10000}>
+                Оновити список
+              </ThrottleButton>
+            </div>
           }
         >
+          <SearchInput onChange={handleSearchChange} wait={1500} />
           {loading ? (
             <p className="text-sm text-slate-500">Loading...</p>
           ) : users.length === 0 ? (

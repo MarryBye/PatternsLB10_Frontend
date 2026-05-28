@@ -6,11 +6,15 @@ import { type User } from "@/models/User";
 import { type Admin } from "@/models/Admin";
 import ListLayout from "@/components/ListLayout";
 import {Button} from "@/components/ui/button";
+import SearchInput from "@/components/SearchInput";
+import ThrottleButton from "@/components/ThrottleButton";
 
 const AdminsListPage = () => {
     const [admins, setAdmins] = React.useState<Admin[]>([]);
+    const [allAdmins, setAllAdmins] = React.useState<Admin[]>([]);
     const [loading, setLoading] = React.useState<boolean>(false);
     const [users, setUsers] = React.useState<User[]>([]);
+    const [allUsers, setAllUsers] = React.useState<User[]>([]);
 
     React.useEffect(() => {
         const fetchAdmins = async () => {
@@ -18,21 +22,48 @@ const AdminsListPage = () => {
             const response1 = await AdminsAPI.getAdmins();
             const response2 = await UsersAPI.getUsers();
             setUsers(response2.data);
+            setAllUsers(response2.data);
             setAdmins(response1.data);
+            setAllAdmins(response1.data);
             setLoading(false);
         };
         fetchAdmins();
     }, []);
 
+    function handleSearchChange(event: React.ChangeEvent<HTMLInputElement>) {
+        const { value } = event.target;
+        if (!value || value.trim() === "") {
+          setUsers(allUsers);
+          setAdmins(allAdmins);
+          return;
+        }
+        setUsers(allUsers.filter(user => user.name.toLowerCase().includes(value.toLowerCase())));
+        setAdmins(allAdmins.filter(admin => {
+          const user = allUsers.find(u => u.id === admin.user_id);
+          return user ? user.name.toLowerCase().includes(value.toLowerCase()) : false;
+        }));
+    };
+
+    function handleUpdate() {
+        setUsers(allUsers);
+        setAdmins(allAdmins);
+    };
+
     return (
       <ListLayout
         title="Admins"
         actions={
-          <Link to="/admins/new">
-            <Button className="px-3 py-1">Create admin</Button>
-          </Link>
+          <div>
+            <Link to="/admins/new">
+              <Button className="px-3 py-1">Create admin</Button>
+            </Link>
+            <ThrottleButton onClick={handleUpdate} wait={10000}>
+              Оновити список
+            </ThrottleButton>
+          </div>
         }
       >
+        <SearchInput onChange={handleSearchChange} wait={1500} />
         {loading ? (
           <p className="text-sm text-slate-500">Loading...</p>
         ) : admins.length === 0 ? (

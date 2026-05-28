@@ -52,7 +52,7 @@ const UsersListPage = () => {
           }
         >
           <SearchInput onChange={handleSearchChange} wait={1500} />
-          {loading ? (
+          {loading || !users ? (
             <p className="text-sm text-slate-500">Loading...</p>
           ) : users.length === 0 ? (
             <p className="text-sm text-slate-500">No users found...</p>
